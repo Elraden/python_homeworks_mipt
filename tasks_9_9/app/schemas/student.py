@@ -11,6 +11,13 @@ class StudentBase(BaseModel):
 class StudentCreate(StudentBase):
     pass
 
+class StudentUpdate(BaseModel):
+    last_name: str | None = None
+    first_name: str | None = None
+    faculty: str | None = None
+    course: str | None = None
+    grade: float | None = None
+
 class StudentResponse(StudentBase):
     id: UUID
 

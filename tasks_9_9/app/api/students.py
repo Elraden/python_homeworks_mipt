@@ -1,15 +1,20 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
+from uuid import UUID
 
 from database.config import get_session
 from repositories.student_repository import StudentRepository
-from schemas.student import StudentResponse, StudentCreate
+from schemas.student import StudentResponse, StudentCreate, StudentUpdate
 from models.student import Student
 
 router = APIRouter(prefix="/students", tags=["Students"])
 
 
-@router.post("/", response_model=StudentResponse)
+@router.post(
+        "/", 
+        response_model=StudentResponse, 
+        status_code=status.HTTP_201_CREATED
+)
 async def create_student(
     data: StudentCreate,
     session: AsyncSession = Depends(get_session)
@@ -19,14 +24,12 @@ async def create_student(
     return await repo.create(student)
 
 
-@router.get("/faculty/{faculty}", response_model=list[StudentResponse])
-async def get_by_faculty(
-    faculty: str,
+@router.get("/", response_model=list[StudentResponse])
+async def get_all_students(
     session: AsyncSession = Depends(get_session)
 ):
     repo = StudentRepository(session)
-    return await repo.get_by_faculty(faculty)
-
+    return await repo.get_all()
 
 @router.get("/courses", response_model=list[str])
 async def get_unique_courses(
@@ -34,6 +37,28 @@ async def get_unique_courses(
 ):
     repo = StudentRepository(session)
     return await repo.get_unique_courses()
+
+@router.get("/{student_id}", response_model=StudentResponse)
+async def get_student_by_id(
+    student_id: UUID,
+    session: AsyncSession = Depends(get_session)
+):
+    repo = StudentRepository(session)
+    student = await repo.get_by_id(student_id)
+    if not student:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Такого студента нет"
+        )
+    return student
+
+@router.get("/faculty/{faculty}", response_model=list[StudentResponse])
+async def get_by_faculty(
+    faculty: str,
+    session: AsyncSession = Depends(get_session)
+):
+    repo = StudentRepository(session)
+    return await repo.get_by_faculty(faculty)
 
 
 @router.get("/faculty/{faculty}/avg-grade", response_model=float | None)
@@ -52,3 +77,40 @@ async def get_low_grade_by_course(
 ):
     repo = StudentRepository(session)
     return await repo.get_low_grade_by_course(course)
+
+
+@router.put("/{student_id}", response_model=StudentResponse)
+async def update_student(
+    student_id: UUID,
+    data: StudentUpdate,
+    session: AsyncSession = Depends(get_session)
+):
+    repo = StudentRepository(session)
+    update_data = data.model_dump(exclude_unset=True)
+
+    updated = await repo.update(student_id, update_data)
+
+    if not updated:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Такого студента нет"
+        )
+    return updated
+
+
+@router.delete("/{student_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_student(
+    student_id: UUID,
+    session: AsyncSession = Depends(get_session)
+):
+    repo = StudentRepository(session)
+
+    success = await repo.delete(student_id)
+
+    if not success:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Такого студента нет"
+        )
+
+    return

@@ -1,4 +1,5 @@
 from typing import List, Optional
+from uuid import UUID
 
 from sqlalchemy import select, func
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -19,6 +20,11 @@ class StudentRepository:
         self.session.add_all(students)
         await self.session.commit()
         return students
+    
+    async def get_by_id(self, student_id: UUID) -> Optional[Student]:
+        query = select(Student).where(Student.id == student_id)
+        res = await self.session.execute(query)
+        return res.scalars().first()
 
     async def get_all(self, skip: int = 0, limit: int = 100) -> List[Student]:
         query = select(Student).offset(skip).limit(limit)
@@ -44,7 +50,28 @@ class StudentRepository:
     async def get_low_grade_by_course(self, course: str):
         query = select(Student).where(
             Student.course == course,
-            Student.grade < 3
+            Student.grade < 30
         )
         result = await self.session.execute(query)
         return result.scalars().all()
+    
+    async def update(self, student_id: UUID, data: dict) -> Optional[Student]:
+        student = await self.get_by_id(student_id)
+        if not student:
+            return None
+        
+        for field, value in data.items():
+            setattr(student, field, value)
+        
+        await self.session.commit()
+        await self.session.refresh(student)
+        return student
+    
+    async def delete(self, student_id: UUID) -> bool:
+        student = await self.get_by_id(student_id)
+        if not student:
+            return None
+        
+        await self.session.delete(student)
+        await self.session.commit()
+        return True
