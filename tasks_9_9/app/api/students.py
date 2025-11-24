@@ -2,10 +2,11 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 from uuid import UUID
 
-from database.config import get_session
-from repositories.student_repository import StudentRepository
-from schemas.student import StudentResponse, StudentCreate, StudentUpdate
-from models.student import Student
+from app.database.config import get_session
+from app.repositories.student_repository import StudentRepository
+from app.schemas.student import StudentResponse, StudentCreate, StudentUpdate
+from app.models.student import Student
+from app.api.deps import get_current_user
 
 router = APIRouter(prefix="/students", tags=["Students"])
 
@@ -13,11 +14,12 @@ router = APIRouter(prefix="/students", tags=["Students"])
 @router.post(
         "/", 
         response_model=StudentResponse, 
-        status_code=status.HTTP_201_CREATED
+        status_code=status.HTTP_201_CREATED,
 )
 async def create_student(
     data: StudentCreate,
-    session: AsyncSession = Depends(get_session)
+    session: AsyncSession = Depends(get_session),
+    user=Depends(get_current_user)
 ):
     repo = StudentRepository(session)
     student = Student(**data.model_dump())
@@ -26,14 +28,16 @@ async def create_student(
 
 @router.get("/", response_model=list[StudentResponse])
 async def get_all_students(
-    session: AsyncSession = Depends(get_session)
+    session: AsyncSession = Depends(get_session),
+    user=Depends(get_current_user)
 ):
     repo = StudentRepository(session)
     return await repo.get_all()
 
 @router.get("/courses", response_model=list[str])
 async def get_unique_courses(
-    session: AsyncSession = Depends(get_session)
+    session: AsyncSession = Depends(get_session),
+    user=Depends(get_current_user)
 ):
     repo = StudentRepository(session)
     return await repo.get_unique_courses()
@@ -41,7 +45,8 @@ async def get_unique_courses(
 @router.get("/{student_id}", response_model=StudentResponse)
 async def get_student_by_id(
     student_id: UUID,
-    session: AsyncSession = Depends(get_session)
+    session: AsyncSession = Depends(get_session),
+    user=Depends(get_current_user)
 ):
     repo = StudentRepository(session)
     student = await repo.get_by_id(student_id)
@@ -55,7 +60,8 @@ async def get_student_by_id(
 @router.get("/faculty/{faculty}", response_model=list[StudentResponse])
 async def get_by_faculty(
     faculty: str,
-    session: AsyncSession = Depends(get_session)
+    session: AsyncSession = Depends(get_session),
+    user=Depends(get_current_user)
 ):
     repo = StudentRepository(session)
     return await repo.get_by_faculty(faculty)
@@ -64,7 +70,8 @@ async def get_by_faculty(
 @router.get("/faculty/{faculty}/avg-grade", response_model=float | None)
 async def get_avg_grade(
     faculty: str,
-    session: AsyncSession = Depends(get_session)
+    session: AsyncSession = Depends(get_session),
+    user=Depends(get_current_user)
 ):
     repo = StudentRepository(session)
     return await repo.get_avg_grade_by_faculty(faculty)
@@ -73,7 +80,8 @@ async def get_avg_grade(
 @router.get("/course/{course}/low", response_model=list[StudentResponse])
 async def get_low_grade_by_course(
     course: str,
-    session: AsyncSession = Depends(get_session)
+    session: AsyncSession = Depends(get_session),
+    user=Depends(get_current_user)
 ):
     repo = StudentRepository(session)
     return await repo.get_low_grade_by_course(course)
@@ -83,7 +91,8 @@ async def get_low_grade_by_course(
 async def update_student(
     student_id: UUID,
     data: StudentUpdate,
-    session: AsyncSession = Depends(get_session)
+    session: AsyncSession = Depends(get_session),
+    user=Depends(get_current_user)
 ):
     repo = StudentRepository(session)
     update_data = data.model_dump(exclude_unset=True)
@@ -101,7 +110,8 @@ async def update_student(
 @router.delete("/{student_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_student(
     student_id: UUID,
-    session: AsyncSession = Depends(get_session)
+    session: AsyncSession = Depends(get_session),
+    user=Depends(get_current_user)
 ):
     repo = StudentRepository(session)
 

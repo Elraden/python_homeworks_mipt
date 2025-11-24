@@ -4,7 +4,7 @@ from uuid import UUID
 from sqlalchemy import select, func
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from models.student import Student
+from app.models.student import Student
 
 
 class StudentRepository:
