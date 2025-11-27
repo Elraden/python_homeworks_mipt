@@ -10,12 +10,17 @@ class Settings:
             data = tomllib.load(f)
 
         db = data["db_settings"]
+        redis = data["redis"]
 
         self.db_name: str = db["db_name"]
         self.db_user: str = db["db_user"]
         self.db_password: str = db["db_password"]
         self.db_host: str = db["db_host"]
         self.db_port: int = db["db_port"]
+
+        self.redis_host: str = redis["host"]
+        self.redis_port: str = redis["port"]
+        self.redis_db: str = redis["db"]
 
     @property
     def database_url(self) -> str:
